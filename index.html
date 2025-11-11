@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OCR Offline</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- Tesseract.js -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.0.5/dist/tesseract.min.js"></script>
+</head>
+<body>
+    <div class="offline-indicator">Mode hors ligne</div>
+    
+    <!-- Bouton d'ouverture de la modale -->
+    <button class="open-modal-btn">
+        <i class="fas fa-plus"></i>
+    </button>
+
+    <!-- Modale pour l'upload -->
+    <div class="modal-overlay" id="uploadModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Ajouter un document</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-content landscape-layout">
+                    <div class="filters-panel">
+                        <div class="image-enhancement-controls">
+                            <style>
+                                .enhancement-buttons .button {
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 14px;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    color: white;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05));
+    backdrop-filter: blur(10px); /* Effet de flou pour le verre */
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+    position: relative;
+    overflow: hidden;
+}
+
+.enhancement-buttons .button::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.1));
+    opacity: 0;
+    transition: opacity 0.3s;
+    z-index: 1;
+}
+
+.enhancement-buttons .button:hover {
+    transform: scale(1.05);
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+}
+
+.enhancement-buttons .button:hover::before {
+    opacity: 1; /* Effet de verre plus prononcé au survol */
+}
+
+.enhancement-buttons .button:active {
+    transform: scale(0.95);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02)); /* Effet de verre plus subtil au clic */
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.enhancement-buttons .button:active::before {
+    opacity: 0.5; /* Réduire l'effet de verre au clic */
+}
+                            </style>
+                          <div class="enhancement-buttons">
+                            <button id="enhanceImage" class="button enhance-button" disabled 
+                                style="color: white; border: none; padding: 10px 20px; border-radius: 8px; background: linear-gradient(135deg, #FF416C, #FF4B2B); box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); transition: transform 0.2s, box-shadow 0.2s;">
+                                <i class="fas fa-magic"></i> Améliorer l'image
+                            </button>
+                            <button id="restoreImage" class="button restore-button" disabled 
+                                style="color: white; border: none; padding: 10px 20px; border-radius: 8px; background: linear-gradient(135deg, #00b09b, #96c93d); box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); transition: transform 0.2s, box-shadow 0.2s;">
+                                <i class="fas fa-undo"></i> Restaurer l'original
+                            </button>
+                            <button id="showComparison" class="button compare-button" disabled 
+                                style="color: white; border: none; padding: 10px 20px; border-radius: 8px; background: linear-gradient(135deg, #1e3c72, #2a5298); box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); transition: transform 0.2s, box-shadow 0.2s;">
+                                <i class="fas fa-columns"></i> Aperçu avant/après
+                            </button>
+                          </div>
+                            
+                            <div class="enhancement-settings">
+                                <div class="basic-enhancement">
+                                    <h4>Amélioration de base</h4>
+                                    <div class="enhancement-intensity">
+                                        <label for="enhancementIntensity">Intensité globale:</label>
+                                        <input type="range" id="enhancementIntensity" min="0" max="200" value="100">
+                                        <span id="intensityValue">100%</span>
+                                    </div>
+                                </div>
+
+                                <div class="advanced-filters">
+                                    <h4>Filtres avancés</h4>
+                                    <div class="filter-group">
+                                        <div class="filter-control">
+                                            <label for="contrast">Contraste</label>
+                                            <input type="range" id="contrast" min="0" max="200" value="100">
+                                            <span id="contrastValue">100%</span>
+                                        </div>
+                                        <div class="filter-control">
+                                            <label for="brightness">Luminosité</label>
+                                            <input type="range" id="brightness" min="0" max="200" value="100">
+                                            <span id="brightnessValue">100%</span>
+                                        </div>
+                                        <div class="filter-control">
+                                            <label for="saturation">Saturation</label>
+                                            <input type="range" id="saturation" min="0" max="200" value="100">
+                                            <span id="saturationValue">100%</span>
+                                        </div>
+                                        <div class="filter-control">
+                                            <label for="sharpness">Netteté</label>
+                                            <input type="range" id="sharpness" min="0" max="200" value="100">
+                                            <span id="sharpnessValue">100%</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="special-effects">
+                                    <h4>Effets spéciaux</h4>
+                                    <div class="effects-grid">
+                                        <button class="effect-button" data-effect="grayscale">
+                                            <i class="fas fa-image"></i> Noir et blanc
+                                        </button>
+                                        <button class="effect-button" data-effect="sepia">
+                                            <i class="fas fa-camera-retro"></i> Sépia
+                                        </button>
+                                        <button class="effect-button" data-effect="vintage">
+                                            <i class="fas fa-film"></i> Vintage
+                                        </button>
+                                        <button class="effect-button" data-effect="invert">
+                                            <i class="fas fa-adjust"></i> Inverser
+                                        </button>
+                                        <button class="effect-button" data-effect="blur">
+                                            <i class="fas fa-blur"></i> Flou
+                                        </button>
+                                        <button class="effect-button" data-effect="emboss">
+                                            <i class="fas fa-cube"></i> Relief
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="filter-presets">
+                                    <h4>Préréglages</h4>
+                                    <div class="preset-buttons">
+                                        <button class="preset-button" data-preset="vivid">
+                                            <i class="fas fa-sun"></i> Vif
+                                        </button>
+                                        <button class="preset-button" data-preset="muted">
+                                            <i class="fas fa-moon"></i> Atténué
+                                        </button>
+                                        <button class="preset-button" data-preset="high-contrast">
+                                            <i class="fas fa-adjust"></i> Contraste élevé
+                                        </button>
+                                        <button class="preset-button" data-preset="save">
+                                            <i class="fas fa-save"></i> Sauvegarder
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="preview-panel">
+                        <div class="upload-section">
+                            <div id="dropZone" class="drop-zone">
+                                <p><i class="fas fa-cloud-upload-alt"></i></p>
+                                <p>Glissez une image ici ou cliquez pour sélectionner</p>
+                                <input type="file" id="imageInput" accept="image/*">
+                                <label for="imageInput" class="upload-button">
+                                    <i class="fas fa-file-upload"></i> Sélectionner une image
+                                </label>
+                            </div>
+                        </div>
+                        <div class="preview-section">
+                            <div class="preview-controls">
+                                <button id="rotateLeft" class="preview-control-button" title="Rotation gauche">
+                                    <i class="fas fa-undo"></i>
+                                </button>
+                                <button id="rotateRight" class="preview-control-button" title="Rotation droite">
+                                    <i class="fas fa-redo"></i>
+                                </button>
+                                <button id="zoomIn" class="preview-control-button" title="Zoom avant">
+                                    <i class="fas fa-search-plus"></i>
+                                </button>
+                                <button id="zoomOut" class="preview-control-button" title="Zoom arrière">
+                                    <i class="fas fa-search-minus"></i>
+                                </button>
+                                <button id="fullscreen" class="preview-control-button" title="Plein écran">
+                                    <i class="fas fa-expand"></i>
+                                </button>
+                            </div>
+                            <div class="preview-container">
+                                <img id="imagePreview" src="#" alt="Aperçu de l'image" style="display: none;">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="enhancement-progress" style="display: none;">
+                    <div class="progress-bar">
+                        <div id="enhancementProgress" class="progress"></div>
+                    </div>
+                    <div id="enhancementStatus">Amélioration en cours...</div>
+                </div>
+                <button id="startOCR" disabled>
+                    <i class="fas fa-cog"></i> Lancer l'analyse OCR
+                </button>
+                <div class="progress-container">
+                    <div class="progress-bar">
+                        <div id="progress" class="progress"></div>
+                    </div>
+                    <div id="status">En attente...</div>
+                </div>
+            </div>
+            <div id="imageComparison" class="image-comparison" style="display: none;">
+                <div class="comparison-container">
+                    <div class="comparison-before">
+                        <h3>Avant</h3>
+                        <img id="originalImage" alt="Image originale">
+                    </div>
+                    <div class="comparison-after">
+                        <h3>Après</h3>
+                        <img id="enhancedImage" alt="Image améliorée">
+                    </div>
+                </div>
+                <button class="close-comparison">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+   
+    <!-- Panneau des paramètres -->
+    <div class="settings-panel">
+        <div class="menu-header">
+            <h2>Paramètres</h2>
+            <button class="btn btn-secondary" id="toggleMenu">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+        
+        <div class="accordion-section">
+            <div class="accordion-header">
+                <h3><i class="fas fa-cog"></i> Paramètres</h3>
+                <i class="fas fa-chevron-down"></i>
+            </div>
+            <div class="accordion-content">
+                <div class="setting-item">
+                    <label for="themeSelect">Thème</label>
+                    <select id="themeSelect" class="btn btn-secondary">
+                        <option value="auto">Automatique</option>
+                        <option value="light">Clair</option>
+                        <option value="dark">Sombre</option>
+                    </select>
+                </div>
+                <div class="setting-item">
+                    <label for="langSelect">Langue</label>
+                    <select id="langSelect" class="btn btn-secondary">
+                        <option value="fra">Français</option>
+                        <option value="eng">English</option>
+                    </select>
+                </div>
+                <div class="setting-item">
+                    <label for="qualitySelect">Qualité</label>
+                    <select id="qualitySelect" class="btn btn-secondary">
+                        <option value="fast">Rapide</option>
+                        <option value="standard">Standard</option>
+                        <option value="best">Meilleure</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="accordion-section">
+            <div class="accordion-header">
+                <h3><i class="fas fa-history"></i> Historique</h3>
+                <i class="fas fa-chevron-down"></i>
+            </div>
+            <div class="accordion-content">
+                <div id="historyList"></div>
+            </div>
+        </div>
+
+        <div class="accordion-section">
+            <div class="accordion-header">
+                <h3><i class="fas fa-star"></i> Favoris</h3>
+                <i class="fas fa-chevron-down"></i>
+            </div>
+            <div class="accordion-content">
+                <div id="favoritesList"></div>
+            </div>
+        </div>
+
+        <div class="accordion-section">
+            <div class="accordion-header">
+                <h3><i class="fas fa-tags"></i> Tags</h3>
+                <i class="fas fa-chevron-down"></i>
+            </div>
+            <div class="accordion-content">
+                <div class="tags-section">
+                    <div class="tags-search-bar">
+                        <input type="text" id="tagSearch" placeholder="Rechercher par tag...">
+                        <button class="search-tag-btn">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+
+                    <div class="tags-management">
+                        <button class="btn btn-primary add-tag-btn" onclick="tags.showAddDialog()">
+                            <i class="fas fa-plus"></i> Nouveau tag
+                        </button>
+                        <button class="btn btn-danger clear-tags-btn" onclick="tags.clearAll()">
+                            <i class="fas fa-trash"></i> Supprimer tous les tags
+                        </button>
+                    </div>
+
+                    <div class="current-document-tags">
+                        <h4>Tags du document actuel</h4>
+                        <div id="tagsList" class="tags-list"></div>
+                    </div>
+                    
+                    <div class="tags-cloud-section">
+                        <h4>Tous les tags</h4>
+                        <div class="tags-cloud">
+                            <!-- Les tags seront ajoutés ici dynamiquement -->
+                        </div>
+                    </div>
+                    
+                    <div id="tagSearchResults" class="tag-search-results">
+                        <!-- Les résultats de recherche seront affichés ici -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="accordion-section">
+            <div class="accordion-header">
+                <h3><i class="fas fa-keyboard"></i> Raccourcis</h3>
+                <i class="fas fa-chevron-down"></i>
+            </div>
+            <div class="accordion-content">
+                <ul class="shortcuts-list">
+                    <li>Ouvrir une image <span class="shortcut-key">Ctrl+O</span></li>
+                    <li>Sauvegarder <span class="shortcut-key">Ctrl+S</span></li>
+                    <li>Copier <span class="shortcut-key">Ctrl+C</span></li>
+                    <li>Rechercher <span class="shortcut-key">Ctrl+F</span></li>
+                    <li>Mode paragraphe <span class="shortcut-key">Ctrl+1</span></li>
+                    <li>Mode ligne <span class="shortcut-key">Ctrl+2</span></li>
+                    <li>Mode mot <span class="shortcut-key">Ctrl+3</span></li>
+                    <li>Ajouter aux favoris <span class="shortcut-key">Ctrl+D</span></li>
+                    <li>Traduire <span class="shortcut-key">Ctrl+T</span></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Vue avancée -->
+    <div class="advanced-view">
+        <div class="advanced-tools">
+            <button id="toggleSearch" class="tool-button" data-tooltip="Rechercher dans le texte">
+                <i class="fas fa-search"></i> 
+            </button>
+            <button id="spellCheck" class="tool-button" data-tooltip="Vérification orthographique">
+                <i class="fas fa-spell-check"></i> 
+            </button>
+            <button id="toggleChart" class="tool-button" data-tooltip="Afficher le graphique">
+                <i class="fas fa-chart-bar"></i> 
+            </button>
+            <button id="toggleStatistics" class="tool-button" data-tooltip="Afficher les statistiques">
+                <i class="fas fa-chart-pie"></i> 
+            </button>
+            <button id="exportStats" class="tool-button" data-tooltip="Exporter les données">
+                <i class="fas fa-file-export"></i> 
+            </button>
+            <button id="autoCorrect" class="tool-button" data-tooltip="Correction automatique">
+                <i class="fas fa-magic"></i> 
+            </button>
+            <div class="view-control-group">
+                <label for="fontSize">Taille du texte:</label>
+                <input type="range" id="fontSize" min="12" max="24" value="16">
+                <span id="fontSizeValue">16px</span>
+            </div>
+            <div class="view-control-group">
+                <label for="confidenceThreshold">Seuil de confiance:</label>
+                <input type="range" id="confidenceThreshold" min="0" max="100" value="50">
+                <span>50%</span>
+            </div>
+        </div>
+
+        <div class="search-panel">
+            <input type="text" id="searchInput" placeholder="Rechercher dans le texte...">
+            <button id="prevMatch"><i class="fas fa-chevron-up"></i></button>
+            <button id="nextMatch"><i class="fas fa-chevron-down"></i></button>
+            <span id="matchCount">0/0</span>
+        </div>
+
+        <div id="confidenceChart"></div>
+        <div class="statistics-panel"></div>
+
+        <div class="text-format-options">
+            <button class="format-button active" data-mode="paragraph">Paragraphes</button>
+            <button class="format-button" data-mode="line">Lignes</button>
+            <button class="format-button" data-mode="word">Mots</button>
+        </div>
+
+        <div class="result-section">
+            <div class="result-container">
+                <div class="result-panel">
+                    <div class="result-panel-header">
+                        <span class="result-panel-title">Résultats</span>
+                    </div>
+                    <div class="result-content">
+                        <div id="textPreview" class="text-preview paragraph-mode"></div>
+                        <textarea id="result" readonly></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="button-group">
+                <button id="copyText" class="button">
+                    <i class="fas fa-copy"></i> Copier
+                </button>
+                <button id="saveText" class="button">
+                    <i class="fas fa-download"></i> Sauvegarder
+                </button>
+            </div>
+        </div>
+    </div>
+
+   
+
+    <script>
+        // Gestion du mode hors ligne
+        function updateOnlineStatus() {
+            const indicator = document.querySelector('.offline-indicator');
+            if (!navigator.onLine) {
+                indicator.classList.add('visible');
+            } else {
+                indicator.classList.remove('visible');
+            }
+        }
+
+        window.addEventListener('online', updateOnlineStatus);
+        window.addEventListener('offline', updateOnlineStatus);
+        updateOnlineStatus(); // Vérification initiale
+    </script>
+    <script src="script.js"></script>
+</body>
+</html> 
